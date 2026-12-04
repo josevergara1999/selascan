@@ -1,8 +1,7 @@
 /* Broma: la primera vez que se toca un boton aparece una "publicidad".
-   Al cerrarla se abre YouTube con la cancion. Despues no vuelve a salir en ese telefono. */
+   Al cerrarla vuelve a la app. Despues no vuelve a salir en ese telefono. */
 (() => {
   const FLAG = 'selascan-anuncio-visto-2';
-  const VIDEO = 'gUDvcLBYARw';
   if (localStorage.getItem(FLAG)) return;
 
   const css = `
@@ -32,7 +31,6 @@
     x.addEventListener('click', () => {
       localStorage.setItem(FLAG, '1');
       v.pause(); ov.remove(); st.remove();
-      window.open('https://www.youtube.com/watch?v=' + VIDEO, '_blank');
     });
   }
 
