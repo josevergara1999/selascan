@@ -38,7 +38,7 @@
 
     const golpe = new Audio('impacto.mp3'); golpe.preload = 'auto';
     const llora = document.createElement('video');
-    llora.src = 'llora.mp4'; llora.preload = 'auto'; llora.playsInline = true;
+    llora.src = 'llora5.mp4'; llora.preload = 'auto'; llora.playsInline = true;
 
     const x = ov.querySelector('.ad-x');
     let n = 5;
