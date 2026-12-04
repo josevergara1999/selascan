@@ -1,7 +1,7 @@
 /* Broma: la primera vez que se toca un boton aparece una "publicidad".
    Al cerrarla se abre YouTube con la cancion. Despues no vuelve a salir en ese telefono. */
 (() => {
-  const FLAG = 'selascan-anuncio-visto';
+  const FLAG = 'selascan-anuncio-visto-2';
   const VIDEO = 'gUDvcLBYARw';
   if (localStorage.getItem(FLAG)) return;
 
@@ -11,17 +11,18 @@
   #ad-ov .ad-tag{background:#fbbc04;color:#000;padding:2px 6px;border-radius:3px}
   #ad-ov .ad-x{width:36px;height:36px;border-radius:50%;border:0;background:rgba(255,255,255,.18);color:#fff;font:600 13px system-ui,sans-serif;display:flex;align-items:center;justify-content:center}
   #ad-ov .ad-x:disabled{opacity:.8}
-  #ad-ov iframe{width:100%;aspect-ratio:16/9;border:0;max-height:80vh}
+  #ad-ov video{width:100%;max-height:80vh;background:#000}
   #ad-ov .ad-foot{position:absolute;bottom:calc(env(safe-area-inset-bottom) + 14px);color:#aaa;font:12px system-ui,sans-serif}`;
 
   function mostrar() {
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
     const ov = document.createElement('div'); ov.id = 'ad-ov';
     ov.innerHTML = `<div class="ad-top"><span><span class="ad-tag">Anuncio</span> · 1 de 1</span><button class="ad-x" disabled>5</button></div>
-      <iframe src="https://www.youtube-nocookie.com/embed/${VIDEO}?autoplay=1&controls=0&playsinline=1&rel=0&modestbranding=1"
-        allow="autoplay; encrypted-media" allowfullscreen></iframe>
+      <video src="anuncio.mp4" autoplay playsinline loop></video>
       <div class="ad-foot">Sigue usando SelaSCAN gratis gracias a nuestros patrocinadores</div>`;
     document.body.appendChild(ov);
+    const v = ov.querySelector('video'); v.muted = false; v.volume = 1;
+    v.play().catch(() => { v.muted = true; v.play(); });
     const x = ov.querySelector('.ad-x');
     let n = 5;
     const t = setInterval(() => {
@@ -30,7 +31,7 @@
     }, 1000);
     x.addEventListener('click', () => {
       localStorage.setItem(FLAG, '1');
-      ov.remove(); st.remove();
+      v.pause(); ov.remove(); st.remove();
       window.open('https://www.youtube.com/watch?v=' + VIDEO, '_blank');
     });
   }
@@ -43,3 +44,4 @@
     mostrar();
   }, true);
 })();
+
