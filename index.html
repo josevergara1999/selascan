@@ -1,0 +1,124 @@
+﻿<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f172a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="SelaSCAN">
+<title>SelaSCAN</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-img" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 16l5-5 4 4 2-2 5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="15.5" cy="9.5" r="1.5" fill="none" stroke="currentColor" stroke-width="1.6"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M7 12h10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-docs" viewBox="0 0 24 24"><path d="M7 3h7l4 4v14H7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M14 3v4h4M10 12h5M10 16h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 13h6M9 17h4M14 3v4h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><circle cx="6" cy="12" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17" cy="6" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17" cy="18" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.2 10.8l6.6-3.6M8.2 13.2l6.6 3.6" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-edit" viewBox="0 0 24 24"><path d="M5 19l1-4L16 5l3 3L9 18z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-rot" viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.1-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M17.5 3v4h-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</svg>
+
+<header class="top">
+  <h1 id="title">Escanear</h1>
+</header>
+
+<main>
+  <!-- Pantalla Escanear -->
+  <section id="v-scan" class="view">
+    <div class="actions">
+      <label class="big cam">
+        <input id="in-cam" type="file" accept="image/*" capture="environment" hidden>
+        <svg><use href="#i-cam"/></svg><span>Sacar foto</span>
+      </label>
+      <label class="big">
+        <input id="in-gal" type="file" accept="image/*" multiple hidden>
+        <svg><use href="#i-img"/></svg><span>Galería</span>
+      </label>
+    </div>
+    <div id="pages" class="pages">
+      <!-- skeleton inicial (calca 2 páginas) -->
+      <div class="tile sk"><div class="sk-thumb"></div><div class="sk-bar"></div></div>
+      <div class="tile sk"><div class="sk-thumb"></div><div class="sk-bar"></div></div>
+    </div>
+    <div id="make-bar" class="make-bar" hidden>
+      <button id="btn-clear" class="ghost">Vaciar</button>
+      <button id="btn-pdf" class="primary"><svg><use href="#i-pdf"/></svg>Crear PDF</button>
+    </div>
+  </section>
+
+  <!-- Pantalla Documentos -->
+  <section id="v-docs" class="view" hidden>
+    <div id="docs" class="docs">
+      <div class="doc sk"><div class="sk-dthumb"></div><div class="sk-lines"><div class="sk-bar"></div><div class="sk-bar short"></div></div></div>
+      <div class="doc sk"><div class="sk-dthumb"></div><div class="sk-lines"><div class="sk-bar"></div><div class="sk-bar short"></div></div></div>
+      <div class="doc sk"><div class="sk-dthumb"></div><div class="sk-lines"><div class="sk-bar"></div><div class="sk-bar short"></div></div></div>
+    </div>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button data-tab="scan" class="on"><svg><use href="#i-scan"/></svg><span>Escanear</span></button>
+  <button data-tab="docs"><svg><use href="#i-docs"/></svg><span>Documentos</span></button>
+</nav>
+
+<!-- Editor de página -->
+<div id="editor" class="editor" hidden>
+  <div class="ed-top">
+    <button id="ed-cancel" class="icon" aria-label="Cancelar"><svg><use href="#i-x"/></svg></button>
+    <span id="ed-step">Ajusta las esquinas</span>
+    <button id="ed-ok" class="icon ok" aria-label="Listo"><svg><use href="#i-check"/></svg></button>
+  </div>
+  <div id="ed-stage" class="ed-stage">
+    <canvas id="ed-canvas"></canvas>
+    <svg id="ed-overlay" class="ed-overlay"></svg>
+    <canvas id="ed-loupe" class="loupe" width="120" height="120" hidden></canvas>
+    <img id="ed-preview" class="ed-preview" alt="" hidden>
+  </div>
+  <div class="ed-bottom">
+    <div id="ed-crop-tools" class="ed-row">
+      <button id="ed-full" class="chip"><svg><use href="#i-full"/></svg>Hoja completa</button>
+      <button id="ed-auto" class="chip"><svg><use href="#i-scan"/></svg>Detectar</button>
+      <button id="ed-next" class="chip strong">Siguiente</button>
+    </div>
+    <div id="ed-filter-tools" class="ed-row" hidden>
+      <button data-f="doc" class="chip">Documento</button>
+      <button data-f="orig" class="chip">Original</button>
+      <button data-f="bw" class="chip">B/N</button>
+      <button id="ed-rot" class="chip" aria-label="Girar"><svg><use href="#i-rot"/></svg></button>
+      <button id="ed-back" class="chip" aria-label="Volver a las esquinas"><svg><use href="#i-full"/></svg></button>
+    </div>
+  </div>
+  <div id="ed-busy" class="busy" hidden><div class="spin"></div><span>Procesando…</span></div>
+</div>
+
+<!-- Diálogo nombre -->
+<div id="dlg" class="dlg" hidden>
+  <form id="dlg-form" class="dlg-box">
+    <h2 id="dlg-title">Nombre del PDF</h2>
+    <input id="dlg-input" type="text" autocomplete="off" maxlength="80">
+    <div class="dlg-btns">
+      <button type="button" id="dlg-cancel" class="ghost">Cancelar</button>
+      <button type="submit" class="primary" id="dlg-ok">Guardar</button>
+    </div>
+  </form>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="app.js"></script>
+</body>
+</html>
