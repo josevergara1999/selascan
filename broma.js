@@ -3,7 +3,7 @@
    "que feo llora" y despues una X gigante "Ahora sí mi amor" que cierra todo.
    Despues no vuelve a salir en ese telefono. */
 (() => {
-  const FLAG = 'selascan-anuncio-visto-3';
+  const FLAG = 'selascan-anuncio-visto-4';
   if (localStorage.getItem(FLAG)) return;
 
   const css = `
