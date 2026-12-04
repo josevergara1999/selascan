@@ -1,5 +1,5 @@
 'use strict';
-const BUILD = '2';
+const BUILD = '3';
 const SRC_MAX = 4000;   // lado mayor de la foto guardada (resolución completa de la cámara)
 const OUT_MAX = 3000;   // lado mayor de la página procesada
 const FILTERS = ['bw', 'doc', 'red', 'orig'];
