@@ -55,7 +55,8 @@
       <div class="tile sk"><div class="sk-thumb"></div><div class="sk-bar"></div></div>
     </div>
     <div id="make-bar" class="make-bar" hidden>
-      <button id="btn-clear" class="ghost">Vaciar</button>
+      <button id="btn-clear" class="ghost sq" aria-label="Vaciar páginas"><svg><use href="#i-trash"/></svg></button>
+      <button id="btn-jpg" class="ghost"><svg><use href="#i-img"/></svg>Galería</button>
       <button id="btn-pdf" class="primary"><svg><use href="#i-pdf"/></svg>Crear PDF</button>
     </div>
   </section>
@@ -95,11 +96,14 @@
       <button id="ed-next" class="chip strong">Siguiente</button>
     </div>
     <div id="ed-filter-tools" class="ed-row" hidden>
-      <button data-f="doc" class="chip">Documento</button>
-      <button data-f="orig" class="chip">Original</button>
       <button data-f="bw" class="chip">B/N</button>
-      <button id="ed-rot" class="chip" aria-label="Girar"><svg><use href="#i-rot"/></svg></button>
-      <button id="ed-back" class="chip" aria-label="Volver a las esquinas"><svg><use href="#i-full"/></svg></button>
+      <button data-f="doc" class="chip">Color</button>
+      <button data-f="red" class="chip"><i class="dot-red"></i>Rojo</button>
+      <button data-f="orig" class="chip">Original</button>
+    </div>
+    <div id="ed-filter-tools2" class="ed-row" hidden>
+      <button id="ed-back" class="chip"><svg><use href="#i-full"/></svg>Esquinas</button>
+      <button id="ed-rot" class="chip"><svg><use href="#i-rot"/></svg>Girar</button>
     </div>
   </div>
   <div id="ed-busy" class="busy" hidden><div class="spin"></div><span>Procesando…</span></div>

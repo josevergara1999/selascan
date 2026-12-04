@@ -42,6 +42,10 @@ main{padding:calc(var(--top) + var(--safe-t) + 16px) 16px calc(var(--tabs) + var
 .primary,.ghost{height:48px;border-radius:12px;padding:0 18px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .primary{background:var(--brand);color:#fff}
 .ghost{background:#fff;border:1px solid var(--line)}
+.make-bar .ghost{padding:0 14px}
+.ghost.sq{width:48px;padding:0;flex:none;color:var(--danger)}
+.dot-red{width:10px;height:10px;border-radius:50%;background:#e11d48;display:inline-block}
+#ed-filter-tools2{margin-top:8px}
 
 .docs{display:flex;flex-direction:column;gap:10px}
 .doc{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px;display:flex;gap:12px;align-items:center;min-height:92px}

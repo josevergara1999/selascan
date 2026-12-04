@@ -1,7 +1,9 @@
 'use strict';
-const BUILD = '1';
-const SRC_MAX = 2400;   // lado mayor de la foto guardada
-const OUT_MAX = 2000;   // lado mayor de la página procesada
+const BUILD = '2';
+const SRC_MAX = 4000;   // lado mayor de la foto guardada (resolución completa de la cámara)
+const OUT_MAX = 3000;   // lado mayor de la página procesada
+const FILTERS = ['bw', 'doc', 'red', 'orig'];
+const lastFilter = () => FILTERS.includes(localStorage.getItem('filtro')) ? localStorage.getItem('filtro') : 'bw';
 const $ = s => document.querySelector(s);
 
 /* ---------- build check + service worker ---------- */
@@ -211,18 +213,63 @@ function background(c) { // luz/papel estimado: reducir, máximo local, suavizar
   bx.imageSmoothingQuality = 'high'; bx.drawImage(cur, 0, 0, big.width, big.height);
   return bx.getImageData(0, 0, big.width, big.height).data;
 }
-function applyFilter(c, f) {
-  if (f === 'orig') return c;
-  const x = c.getContext('2d'), id = x.getImageData(0, 0, c.width, c.height), d = id.data, bg = background(c);
-  const lo = f === 'bw' ? 110 : 55, hi = f === 'bw' ? 205 : 232, g = f === 'bw' ? 1 : 1.15;
+function boxBlur(src, w, h, r) { // desenfoque de caja separable (2 pasadas ≈ gaussiano)
+  const tmp = new Float32Array(src.length), out = new Float32Array(src.length), d = 2 * r + 1;
+  for (let pass = 0; pass < 2; pass++) {
+    const a = pass ? out : src;
+    for (let y = 0; y < h; y++) { const o = y * w; let s = 0;
+      for (let x = -r; x <= r; x++) s += a[o + Math.min(w - 1, Math.max(0, x))];
+      for (let x = 0; x < w; x++) { tmp[o + x] = s / d; s += a[o + Math.min(w - 1, x + r + 1)] - a[o + Math.max(0, x - r)]; } }
+    for (let x = 0; x < w; x++) { let s = 0;
+      for (let y = -r; y <= r; y++) s += tmp[Math.min(h - 1, Math.max(0, y)) * w + x];
+      for (let y = 0; y < h; y++) { out[y * w + x] = s / d; s += tmp[Math.min(h - 1, y + r + 1) * w + x] - tmp[Math.max(0, y - r) * w + x]; } }
+  }
+  return out;
+}
+// curva de tono: todo lo que esté sobre "hi" (papel, marcas de agua tenues) queda blanco; la tinta se va a negro
+function toneLUT(lo, hi, g) {
   const lut = new Uint8ClampedArray(256);
   for (let v = 0; v < 256; v++) { const t = Math.min(1, Math.max(0, (v - lo) / (hi - lo))); lut[v] = 255 * Math.pow(t, g); }
-  for (let i = 0; i < d.length; i += 4) {
-    if (f === 'bw') {
-      const l = 0.299 * d[i] / Math.max(1, bg[i]) + 0.587 * d[i + 1] / Math.max(1, bg[i + 1]) + 0.114 * d[i + 2] / Math.max(1, bg[i + 2]);
-      d[i] = d[i + 1] = d[i + 2] = lut[Math.min(255, l * 255) | 0];
-    } else {
-      for (let ch = 0; ch < 3; ch++) d[i + ch] = lut[Math.min(255, d[i + ch] / Math.max(1, bg[i + ch]) * 255) | 0];
+  return lut;
+}
+function applyFilter(c, f) {
+  if (f === 'orig') return c;
+  const W = c.width, H = c.height, n = W * H;
+  const x = c.getContext('2d'), id = x.getImageData(0, 0, W, H), d = id.data, bg = background(c);
+  // 1) quitar sombra y color del papel: cada canal dividido por la luz estimada
+  const Y = new Float32Array(n);
+  for (let i = 0, p = 0; p < n; p++, i += 4) {
+    const r = Math.min(255, d[i] * 255 / Math.max(1, bg[i])), g = Math.min(255, d[i + 1] * 255 / Math.max(1, bg[i + 1])), b = Math.min(255, d[i + 2] * 255 / Math.max(1, bg[i + 2]));
+    d[i] = r; d[i + 1] = g; d[i + 2] = b;
+    Y[p] = 0.299 * r + 0.587 * g + 0.114 * b;
+  }
+  // 2) nitidez (máscara de enfoque) proporcional a la resolución
+  const rad = Math.max(1, Math.round(Math.max(W, H) / 1400)), bl = boxBlur(Y, W, H, rad), amt = 0.9;
+  const S = new Float32Array(n);
+  for (let p = 0; p < n; p++) S[p] = Y[p] + amt * (Y[p] - bl[p]);
+  // 3) tono
+  if (f === 'doc') { // color: papel blanco, colores vivos
+    const lut = toneLUT(45, 222, 1.1);
+    for (let i = 0, p = 0; p < n; p++, i += 4) {
+      const k = S[p] - Y[p];
+      d[i] = lut[Math.max(0, Math.min(255, d[i] + k)) | 0]; d[i + 1] = lut[Math.max(0, Math.min(255, d[i + 1] + k)) | 0]; d[i + 2] = lut[Math.max(0, Math.min(255, d[i + 2] + k)) | 0];
+    }
+  } else { // bw y red: gris limpio, fondo blanco
+    const lut = toneLUT(70, 205, 1.35);
+    for (let i = 0, p = 0; p < n; p++, i += 4) {
+      const v = lut[Math.max(0, Math.min(255, S[p])) | 0];
+      if (f === 'red') {
+        const r = d[i], g = d[i + 1], b = d[i + 2], m = Math.max(g, b), sat = r - m;
+        // solo tonos rojos/rosados/naranjo-rojizo (no café ni amarillo): rojo bien sobre verde y azul
+        const w = Math.min(1, Math.max(0, (sat - 28) / 40)) * (r > 70 ? 1 : 0) * (g < r * 0.78 ? 1 : 0);
+        if (w > 0) {
+          const k = 255 / Math.max(r, 1); // rojo saturado y limpio
+          const rr = 255 * Math.min(1, r / 200), gg = Math.min(255, g * k * 0.55), bb = Math.min(255, b * k * 0.55);
+          d[i] = v + (rr - v) * w; d[i + 1] = v + (gg - v) * w; d[i + 2] = v + (bb - v) * w;
+          continue;
+        }
+      }
+      d[i] = d[i + 1] = d[i + 2] = v;
     }
   }
   x.putImageData(id, 0, 0);
@@ -234,9 +281,16 @@ function rotate(c, r) {
   x.translate(o.width / 2, o.height / 2); x.rotate(r * Math.PI / 2); x.drawImage(c, -c.width / 2, -c.height / 2);
   return o;
 }
+function copyCanvas(c) { const o = canvasOf(c.width, c.height); o.getContext('2d').drawImage(c, 0, 0); return o; }
+const warpCache = { src: null, key: '', c: null };
+function warped(srcCanvas, quad) { // al cambiar solo el filtro o el giro no se vuelve a enderezar
+  const key = JSON.stringify(quad);
+  if (warpCache.src !== srcCanvas || warpCache.key !== key) Object.assign(warpCache, { src: srcCanvas, key, c: warp(srcCanvas, quad) });
+  return copyCanvas(warpCache.c);
+}
 async function render(srcCanvas, page) {
-  const c = rotate(applyFilter(warp(srcCanvas, page.quad), page.filter), page.rot);
-  const out = await toBlob(c, 0.82);
+  const c = rotate(applyFilter(warped(srcCanvas, page.quad), page.filter), page.rot);
+  const out = await toBlob(c, 0.9);
   const th = await toBlob(scaled(c, 360), 0.7);
   return { out, thumb: th, ow: c.width, oh: c.height };
 }
@@ -309,7 +363,7 @@ async function renderPages() {
       </div>`).join('');
   }
   $('#make-bar').hidden = !pages.length;
-  $('#btn-pdf').innerHTML = `${icon('i-pdf')}Crear PDF (${pages.length} ${pages.length === 1 ? 'página' : 'páginas'})`;
+  $('#btn-pdf').innerHTML = `${icon('i-pdf')}Crear PDF (${pages.length})`;
 }
 $('#pages').onclick = async e => {
   const b = e.target.closest('button[data-a]'); if (!b) return;
@@ -332,10 +386,10 @@ $('#btn-clear').onclick = async () => {
 async function newPageFrom(file) {
   const img = await loadImg(file);
   const c = scaled(img, SRC_MAX);
-  const src = await toBlob(c, 0.9);
+  const src = await toBlob(c, 0.92);
   const quad = (await detectQuad(c)) || defaultQuad(c.width, c.height);
   const order = (pages.length ? Math.max(...pages.map(p => p.order)) : 0) + 1;
-  return { page: { id: uid(), order, src, w: c.width, h: c.height, quad, rot: 0, filter: 'doc' }, canvas: c };
+  return { page: { id: uid(), order, src, w: c.width, h: c.height, quad, rot: 0, filter: lastFilter() }, canvas: c };
 }
 $('#in-cam').onchange = async e => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -365,7 +419,7 @@ $('#in-gal').onchange = async e => {
 /* ---------- editor ---------- */
 const ed = { page: null, isNew: false, canvas: null, scale: 1, ox: 0, oy: 0, drag: -1, step: 'crop' };
 function busy(on, msg) { $('#ed-busy').hidden = !on; if (msg) $('#ed-busy span').textContent = msg; }
-function closeEditor() { $('#editor').hidden = true; busy(false); ed.page = null; ed.canvas = null; if (ed.prevURL) URL.revokeObjectURL(ed.prevURL); ed.prevURL = null; }
+function closeEditor() { warpCache.src = warpCache.c = null; $('#editor').hidden = true; busy(false); ed.page = null; ed.canvas = null; if (ed.prevURL) URL.revokeObjectURL(ed.prevURL); ed.prevURL = null; }
 
 async function openEditor(page, isNew, canvas) {
   $('#editor').hidden = false;
@@ -377,7 +431,7 @@ async function openEditor(page, isNew, canvas) {
 }
 function setStep(s) {
   ed.step = s;
-  $('#ed-crop-tools').hidden = s !== 'crop'; $('#ed-filter-tools').hidden = s !== 'filter';
+  $('#ed-crop-tools').hidden = s !== 'crop'; $('#ed-filter-tools').hidden = $('#ed-filter-tools2').hidden = s !== 'filter';
   $('#ed-canvas').hidden = $('#ed-overlay').hidden = s !== 'crop'; $('#ed-preview').hidden = s !== 'filter';
   $('#ed-step').textContent = s === 'crop' ? 'Ajusta las esquinas' : 'Elige el filtro';
   if (s === 'crop') layout(); else preview();
@@ -440,7 +494,7 @@ $('#ed-auto').onclick = async () => {
 $('#ed-next').onclick = () => setStep('filter');
 $('#ed-back').onclick = () => setStep('crop');
 $('#ed-rot').onclick = () => { ed.page.rot = (ed.page.rot + 1) % 4; preview(); };
-document.querySelectorAll('#ed-filter-tools [data-f]').forEach(b => b.onclick = () => { ed.page.filter = b.dataset.f; preview(); });
+document.querySelectorAll('#ed-filter-tools [data-f]').forEach(b => b.onclick = () => { ed.page.filter = b.dataset.f; localStorage.setItem('filtro', b.dataset.f); preview(); });
 
 let prevSeq = 0;
 function preview() { ed.prevP = doPreview(); return ed.prevP; }
@@ -477,11 +531,34 @@ const pad2 = n => String(n).padStart(2, '0');
 function stamp() { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())} ${pad2(d.getHours())}.${pad2(d.getMinutes())}`; }
 const safeName = n => n.replace(/[\\/:*?"<>|]+/g, '-').trim() || 'Escaneo';
 
+/* ---------- guardar como JPG en la galería ---------- */
+const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function downloadBlob(b, name) {
+  const u = URL.createObjectURL(b), a = document.createElement('a');
+  a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 10000);
+}
+async function saveJPGs(blobs, base) {
+  const files = blobs.map((b, i) => new File([b], blobs.length > 1 ? `${base} (${i + 1}).jpg` : `${base}.jpg`, { type: 'image/jpeg' }));
+  // iPhone: el menú Compartir trae «Guardar imagen», que la deja en Fotos
+  if (isIOS && navigator.canShare && navigator.canShare({ files })) {
+    try { await navigator.share({ files }); } catch (e) { /* cancelado */ }
+    return;
+  }
+  // Android: la descarga queda en la galería (álbum Descargas / Download)
+  for (const f of files) { downloadBlob(f, f.name); await sleep(350); }
+  toast(files.length === 1 ? 'Imagen guardada (Galería › Descargas)' : `${files.length} imágenes guardadas (Galería › Descargas)`);
+}
+$('#btn-jpg').onclick = async () => {
+  await loadPages(); if (!pages.length) return;
+  await saveJPGs(pages.map(p => p.out), `Escaneo ${stamp()}`);
+};
+
 $('#btn-pdf').onclick = async () => {
   await loadPages(); if (!pages.length) return;
   const name = await ask('Nombre del PDF', `Escaneo ${stamp()}`); if (!name) return;
   const pdf = await makePDF(pages);
-  const doc = { id: uid(), name: safeName(name), created: Date.now(), pages: pages.length, size: pdf.size, pdf, thumb: pages[0].thumb };
+  const doc = { id: uid(), name: safeName(name), created: Date.now(), pages: pages.length, size: pdf.size, pdf, thumb: pages[0].thumb, imgs: pages.map(p => p.out) };
   await dbPut('docs', doc);
   for (const p of pages) await dbDel('pages', p.id);
   showTab('docs');
@@ -504,7 +581,8 @@ async function renderDocs() {
         <div class="meta">${d.pages} ${d.pages === 1 ? 'página' : 'páginas'} · ${kb(d.size)} · ${fdate(d.created)}</div>
         <div class="btns">
           <button data-a="share" data-i="${i}" class="share" aria-label="Compartir">${icon('i-share')}</button>
-          <button data-a="down" data-i="${i}" aria-label="Descargar">${icon('i-down')}</button>
+          <button data-a="down" data-i="${i}" aria-label="Descargar PDF">${icon('i-down')}</button>
+          ${d.imgs ? `<button data-a="jpg" data-i="${i}" aria-label="Guardar en galería como JPG">${icon('i-img')}</button>` : ''}
           <button data-a="ren" data-i="${i}" aria-label="Renombrar">${icon('i-edit')}</button>
           <button data-a="del" data-i="${i}" class="del" aria-label="Borrar">${icon('i-trash')}</button>
         </div>
@@ -516,15 +594,12 @@ $('#docs').onclick = async e => {
   const d = docs[+b.dataset.i], a = b.dataset.a;
   if (a === 'share') return share(d);
   if (a === 'down') return download(d);
+  if (a === 'jpg') return saveJPGs(d.imgs, d.name);
   if (a === 'ren') { const n = await ask('Cambiar nombre', d.name); if (!n) return; d.name = safeName(n); await dbPut('docs', d); }
   if (a === 'del') { if (!confirm(`¿Borrar «${d.name}»?`)) return; await dbDel('docs', d.id); }
   renderDocs();
 };
-function download(d) {
-  const u = URL.createObjectURL(d.pdf), a = document.createElement('a');
-  a.href = u; a.download = d.name + '.pdf'; document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(u), 10000);
-}
+function download(d) { downloadBlob(d.pdf, d.name + '.pdf'); }
 async function share(d, quiet) {
   const file = new File([d.pdf], d.name + '.pdf', { type: 'application/pdf' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {

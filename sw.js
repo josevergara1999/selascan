@@ -1,4 +1,4 @@
-﻿const VERSION = 'selascan-v1';
+﻿const VERSION = 'selascan-v2';
 const CORE = ['./', 'index.html', 'styles.css', 'app.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png'];
 const BIG = 'selascan-opencv-4.10'; // OpenCV (10 MB) en su propio cache: no se vuelve a bajar con cada version
 
